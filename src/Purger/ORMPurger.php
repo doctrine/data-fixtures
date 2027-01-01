@@ -9,12 +9,15 @@ use Doctrine\DBAL\Platforms\AbstractPlatform;
 use Doctrine\DBAL\Schema\Identifier;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Mapping\ClassMetadata;
+use Doctrine\ORM\Mapping\JoinColumnMapping;
 use Doctrine\ORM\Mapping\ManyToManyOwningSideMapping;
 
+use function array_any;
 use function array_map;
 use function array_reverse;
 use function count;
 use function in_array;
+use function strtolower;
 
 /**
  * Class responsible for purging databases of data before reloading data fixtures.
@@ -175,7 +178,20 @@ final class ORMPurger implements ORMPurgerInterface
             }
 
             foreach ($class->associationMappings as $assoc) {
-                if (! $assoc->isOwningSide()) {
+                // Many-to-many associations need no order between the entity tables:
+                // their foreign keys are in the association tables, which are purged first.
+                if (! $assoc->isToOneOwningSide()) {
+                    continue;
+                }
+
+                // No order is needed either when the database sets the foreign key to NULL:
+                // this is how entities that reference each other can be purged.
+                if (
+                    array_any(
+                        $assoc->joinColumns,
+                        static fn (JoinColumnMapping $joinColumn): bool => strtolower($joinColumn->onDelete ?? '') === 'set null',
+                    )
+                ) {
                     continue;
                 }
 
