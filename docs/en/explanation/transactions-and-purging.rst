@@ -18,4 +18,19 @@ inside transactions though. Notably, MySQL will produce the infamous
 "There is no active transaction" message when we attempt to close a
 transaction that was already `implicitly closed`_.
 
+Entities that reference each other
+----------------------------------
+
+The ORM implementation empties the tables in the order required by their
+foreign keys. There is no such order when two entities reference each
+other, for instance when a user has a main photo and every photo belongs
+to a user. In that case, let the database set one of the two foreign keys
+to ``NULL``:
+
+.. code-block:: php
+
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(onDelete: 'SET NULL')]
+    private Photo|null $mainPhoto = null;
+
 .. _implicitly closed: https://www.doctrine-project.org/projects/doctrine-migrations/en/stable/explanation/implicit-commits
