@@ -15,6 +15,7 @@ use function array_map;
 use function array_reverse;
 use function count;
 use function in_array;
+use function str_replace;
 
 /**
  * Class responsible for purging databases of data before reloading data fixtures.
@@ -128,8 +129,11 @@ final class ORMPurger implements ORMPurgerInterface
 
         $this->cachedSqlStatements = [];
         foreach ($orderedTables as $tbl) {
-            // If the table is excluded, skip it as well
-            if (in_array($tbl, $this->excluded)) {
+            // If the table is excluded, with or without its quotes, skip it as well
+            if (
+                in_array($tbl, $this->excluded)
+                || in_array(str_replace(['`', '"', '[', ']'], '', $tbl), $this->excluded)
+            ) {
                 continue;
             }
 

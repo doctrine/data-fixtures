@@ -10,6 +10,7 @@ use Doctrine\ORM\Tools\SchemaTool;
 use Doctrine\Tests\Common\DataFixtures\BaseTestCase;
 use Doctrine\Tests\Common\DataFixtures\TestPurgeEntity\ExcludedEntity;
 use Doctrine\Tests\Common\DataFixtures\TestPurgeEntity\IncludedEntity;
+use Doctrine\Tests\Common\DataFixtures\TestPurgeEntity\QuotedEntity;
 
 use function count;
 use function preg_match;
@@ -31,6 +32,7 @@ class ORMPurgerExcludeTest extends BaseTestCase
         $schemaTool->createSchema([
             $em->getClassMetadata(self::TEST_ENTITY_INCLUDED),
             $em->getClassMetadata(self::TEST_ENTITY_EXCLUDED),
+            $em->getClassMetadata(QuotedEntity::class),
         ]);
 
         $entity = new ExcludedEntity();
@@ -38,6 +40,10 @@ class ORMPurgerExcludeTest extends BaseTestCase
         $em->persist($entity);
 
         $entity = new IncludedEntity();
+        $entity->setId(1);
+        $em->persist($entity);
+
+        $entity = new QuotedEntity();
         $entity->setId(1);
         $em->persist($entity);
 
@@ -86,6 +92,17 @@ class ORMPurgerExcludeTest extends BaseTestCase
     public function testPurgeExcludeUsingList(): void
     {
         $this->executeTestPurge(['ExcludedEntity'], null);
+    }
+
+    public function testPurgeExcludeTableWithQuotedName(): void
+    {
+        $em = $this->loadTestData();
+
+        $purger = new ORMPurger($em, ['user']);
+        $purger->purge();
+
+        $this->assertCount(1, $em->getRepository(QuotedEntity::class)->findAll());
+        $this->assertCount(0, $em->getRepository(IncludedEntity::class)->findAll());
     }
 
     public function testPurgeExcludeUsingFilterCallable(): void
